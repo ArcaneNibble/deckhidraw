@@ -68,6 +68,9 @@ pub struct InputReport {
     /// + is spinning towards the left
     pub gyro_yaw: i16,
 
+    /// Sensor automatically-computed quaternion
+    ///
+    /// Range of [0, 32 Ki]
     pub pose_quat_w: i16,
     pub pose_quat_x: i16,
     pub pose_quat_y: i16,
