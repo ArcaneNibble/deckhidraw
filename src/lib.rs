@@ -21,10 +21,18 @@ use std::{io, mem::MaybeUninit};
 #[repr(C)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub struct InputReport {
+    /// Always a fixed value of [INPUT_REPORT_MAGIC]
     pub magic: u32,
+    /// Increments by 1 for each packet
     pub frame_num: u32,
+    /// Digital buttons (1 bit = pressed)
     pub buttons: u64,
 
+    /// Position of the finger on the capacitive touch pads
+    ///
+    /// x-axis increases going right, [-32 Ki, 32 Ki]
+    ///
+    /// y-axis increases going up, [-32 Ki, 32 Ki]
     pub lpad_x: i16,
     pub lpad_y: i16,
     pub rpad_x: i16,
@@ -43,19 +51,31 @@ pub struct InputReport {
     pub pose_quat_y: i16,
     pub pose_quat_z: i16,
 
+    /// Depth of the analog triggers, [0, 32 Ki]
     pub ltrig: u16,
     pub rtrig: u16,
 
+    /// Position of the thumb sticks
+    ///
+    /// x-axis increases going right, [-32 Ki, 32 Ki]
+    ///
+    /// y-axis increases going up, [-32 Ki, 32 Ki]
     pub lthumb_x: i16,
     pub lthumb_y: i16,
     pub rthumb_x: i16,
     pub rthumb_y: i16,
 
+    /// Force/strain sensors beneath the capacitive touch pads
+    ///
+    /// Range of [0, 32 Ki]
     pub lpad_force: u16,
     pub rpad_force: u16,
 
-    pub lthumb_cap: u16,
-    pub rthumb_cap: u16,
+    /// Capacitive touch sensor on the thumb stick caps
+    ///
+    /// Range of [-10ish, 500ish]
+    pub lthumb_cap: i16,
+    pub rthumb_cap: i16,
 }
 impl From<[u8; 64]> for InputReport {
     fn from(value: [u8; 64]) -> Self {
@@ -67,6 +87,8 @@ impl From<[u8; 64]> for InputReport {
         }
     }
 }
+
+pub const INPUT_REPORT_MAGIC: u32 = 0x40090001;
 
 #[cfg(target_os = "linux")]
 fn is_deck_hidraw<P: AsRef<Path>>(p: P) -> io::Result<bool> {
