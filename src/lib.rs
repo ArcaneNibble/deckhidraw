@@ -334,6 +334,31 @@ pub mod commands {
 
         ret
     }
+
+    /// Make the touch pads rumble
+    pub const fn rumble(
+        intensity: u16,
+        left_speed: u16,
+        right_speed: u16,
+        left_gain: i8,
+        right_gain: i8,
+    ) -> [u8; 65] {
+        let mut ret = [0; 65];
+
+        ret[1] = 0xeb;
+        ret[2] = 9;
+        ret[3] = 0;
+        ret[4] = intensity as u8;
+        ret[5] = (intensity >> 8) as u8;
+        ret[6] = left_speed as u8;
+        ret[7] = (left_speed >> 8) as u8;
+        ret[8] = right_speed as u8;
+        ret[9] = (right_speed >> 8) as u8;
+        ret[10] = left_gain as u8;
+        ret[11] = right_gain as u8;
+
+        ret
+    }
 }
 
 #[cfg(target_os = "linux")]
