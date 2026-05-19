@@ -53,8 +53,19 @@ pub struct InputReport {
     /// z-axis is + when face up flat
     pub accel_z: i16,
 
+    /// Gyro pitch
+    ///
+    /// 16.4 LSBs = 1 degree per second
+    ///
+    /// + is towards the player
     pub gyro_pitch: i16,
+    /// Gyro roll
+    ///
+    /// + is flipping over towards the right
     pub gyro_roll: i16,
+    /// Gyro yaw
+    ///
+    /// + is spinning towards the left
     pub gyro_yaw: i16,
 
     pub pose_quat_w: i16,
