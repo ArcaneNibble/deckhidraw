@@ -252,6 +252,64 @@ pub mod buttons {
     pub const DOTS: u64 = 1 << 50;
 }
 
+/// Commands that can be sent as HID feature reports
+///
+/// All commands are prefixed by the report ID of 0x00
+pub mod commands {
+    pub const PAD_LEFT: u8 = 0;
+    pub const PAD_RIGHT: u8 = 1;
+    pub const PAD_BOTH: u8 = 2;
+
+    pub const fn turn_on_gyro() -> [u8; 65] {
+        let mut ret = [0; 65];
+
+        ret[1] = 0x87;
+        ret[2] = 3;
+        ret[3] = 0x30;
+        ret[4] = 0x18;
+        ret[5] = 0x00;
+
+        ret
+    }
+
+    pub const fn pulse(pad: u8, on_us: u16, off_us: u16, repeats: u16) -> [u8; 65] {
+        if repeats > 0x7fff {
+            panic!("repeats out of range");
+        }
+
+        let mut ret = [0; 65];
+
+        ret[1] = 0x8f;
+        ret[2] = 7;
+        ret[3] = pad;
+        ret[4] = on_us as u8;
+        ret[5] = (on_us >> 8) as u8;
+        ret[6] = off_us as u8;
+        ret[7] = (off_us >> 8) as u8;
+        ret[8] = repeats as u8;
+        ret[9] = (repeats >> 8) as u8;
+
+        ret
+    }
+
+    pub const fn beep(pad: u8, freq: f64, duration: f64) -> [u8; 65] {
+        let period = (500_000.0 / freq).round();
+        let repeats = (freq * duration * 0.5).round();
+
+        if period < 0.0 || period > 0xffff as f64 {
+            panic!("frequency out of range");
+        }
+        if repeats < 0.0 || repeats > 0x7fff as f64 {
+            panic!("duration out of range");
+        }
+
+        let period = period as u16;
+        let repeats = repeats as u16;
+
+        pulse(pad, period, period, repeats)
+    }
+}
+
 #[cfg(target_os = "linux")]
 fn is_deck_hidraw<P: AsRef<Path>>(p: P) -> io::Result<bool> {
     use std::collections::HashMap;
