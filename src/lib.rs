@@ -38,8 +38,19 @@ pub struct InputReport {
     pub rpad_x: i16,
     pub rpad_y: i16,
 
+    /// Accelerometer X
+    ///
+    /// 1 G = 16384
+    ///
+    /// x-axis is + when standing up on left side
     pub accel_x: i16,
+    /// Accelerometer Y
+    ///
+    /// y-axis is + when standing up on bottom edge
     pub accel_y: i16,
+    /// Accelerometer Z
+    ///
+    /// z-axis is + when face up flat
     pub accel_z: i16,
 
     pub gyro_pitch: i16,
