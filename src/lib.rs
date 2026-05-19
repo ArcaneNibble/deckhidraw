@@ -11,6 +11,7 @@
 //! This code can be compiled for any platform, but finding the device node
 //! will always fail on not-Linux.
 
+use std::fmt::Display;
 #[cfg(target_os = "linux")]
 use std::fs;
 #[cfg(target_os = "linux")]
@@ -18,6 +19,7 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::{io, mem::MaybeUninit};
 
+/// Struct representing the data from the controller
 #[repr(C)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub struct InputReport {
@@ -113,7 +115,142 @@ impl From<[u8; 64]> for InputReport {
     }
 }
 
+impl Display for InputReport {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("InputReport")
+            .field("magic", &format!("0x{:08x}", self.magic))
+            .field("frame_num", &self.frame_num)
+            .field("buttons", &{
+                let mut buttons = String::with_capacity(64);
+
+                macro_rules! btn {
+                    ($id:ident, $s:literal) => {
+                        if self.buttons & buttons::$id != 0 {
+                            buttons.push($s);
+                        } else {
+                            buttons.push(' ');
+                        }
+                    };
+                }
+
+                btn!(A, 'a');
+                btn!(B, 'b');
+                btn!(X, 'x');
+                btn!(Y, 'y');
+
+                btn!(D_UP, '↑');
+                btn!(D_DOWN, '↓');
+                btn!(D_LEFT, '←');
+                btn!(D_RIGHT, '→');
+
+                btn!(VIEW, '⧉');
+                btn!(STEAM, 's');
+                btn!(OPTIONS, '≡');
+                btn!(DOTS, '…');
+
+                btn!(L1, 'l');
+                btn!(L2_FULL, 'L');
+                btn!(L4, '4');
+                btn!(L5, '5');
+                btn!(R1, 'r');
+                btn!(R2_FULL, 'R');
+                btn!(R4, '4');
+                btn!(R5, '5');
+
+                btn!(LTHUMB_TOUCH, 't');
+                btn!(LTHUMB_CLICK, 'c');
+                btn!(RTHUMB_TOUCH, 'T');
+                btn!(RTHUMB_CLICK, 'C');
+
+                btn!(LPAD_TOUCH, 't');
+                btn!(LPAD_CLICK, 'c');
+                btn!(RPAD_TOUCH, 'T');
+                btn!(RPAD_CLICK, 'C');
+
+                buttons
+            })
+            .field("left_trigger", &self.ltrig)
+            .field("right_trigger", &self.rtrig)
+            .field("left_stick", &(self.lthumb_x, self.lthumb_y))
+            .field("right_stick", &(self.rthumb_x, self.rthumb_y))
+            .field("left_pad", &(self.lpad_x, self.lpad_y))
+            .field("right_pad", &(self.rpad_x, self.rpad_y))
+            .field("left_thumb_capacitance", &self.lthumb_cap)
+            .field("right_thumb_capacitance", &self.rthumb_cap)
+            .field("left_pad_force", &self.lpad_force)
+            .field("right_pad_force", &self.rpad_force)
+            .field(
+                "accel",
+                &(
+                    self.accel_x as f64 / 16384.0,
+                    self.accel_y as f64 / 16384.0,
+                    self.accel_z as f64 / 16384.0,
+                ),
+            )
+            .field(
+                "gyro",
+                &(
+                    self.gyro_pitch as f64 / 16.4,
+                    self.gyro_yaw as f64 / 16.4,
+                    self.gyro_roll as f64 / 16.4,
+                ),
+            )
+            .field(
+                "quaternion",
+                &(
+                    self.pose_quat_w as f64 / 32768.0,
+                    self.pose_quat_x as f64 / 32768.0,
+                    self.pose_quat_y as f64 / 32768.0,
+                    self.pose_quat_z as f64 / 32768.0,
+                ),
+            )
+            .finish()
+    }
+}
+
+/// Magic number at the beginning of every packet
 pub const INPUT_REPORT_MAGIC: u32 = 0x40090001;
+
+/// Constants for button presses
+pub mod buttons {
+    pub const R2_FULL: u64 = 1 << 0;
+    pub const L2_FULL: u64 = 1 << 1;
+    pub const R1: u64 = 1 << 2;
+    pub const L1: u64 = 1 << 3;
+
+    pub const Y: u64 = 1 << 4;
+    pub const B: u64 = 1 << 5;
+    pub const X: u64 = 1 << 6;
+    pub const A: u64 = 1 << 7;
+
+    pub const D_UP: u64 = 1 << 8;
+    pub const D_RIGHT: u64 = 1 << 9;
+    pub const D_LEFT: u64 = 1 << 10;
+    pub const D_DOWN: u64 = 1 << 11;
+
+    pub const VIEW: u64 = 1 << 12;
+    pub const STEAM: u64 = 1 << 13;
+    pub const OPTIONS: u64 = 1 << 14;
+
+    pub const L5: u64 = 1 << 15;
+    pub const R5: u64 = 1 << 16;
+
+    pub const LPAD_CLICK: u64 = 1 << 17;
+    pub const RPAD_CLICK: u64 = 1 << 18;
+    pub const LPAD_TOUCH: u64 = 1 << 19;
+    pub const RPAD_TOUCH: u64 = 1 << 20;
+
+    pub const LTHUMB_CLICK: u64 = 1 << 22;
+    pub const RTHUMB_CLICK: u64 = 1 << 26;
+
+    pub const L4: u64 = 1 << 41;
+    pub const R4: u64 = 1 << 42;
+
+    pub const LTHUMB_TOUCH: u64 = 1 << 46;
+    pub const RTHUMB_TOUCH: u64 = 1 << 47;
+
+    pub const DOTS: u64 = 1 << 50;
+}
 
 #[cfg(target_os = "linux")]
 fn is_deck_hidraw<P: AsRef<Path>>(p: P) -> io::Result<bool> {
@@ -137,6 +274,9 @@ fn is_deck_hidraw<P: AsRef<Path>>(p: P) -> io::Result<bool> {
         == Some(&b"hid:b0003g0103v000028DEp00001205".as_slice()))
 }
 
+/// Find the hidraw device for the Deck's controls
+///
+/// If the function succeeds, returns a path like `/dev/hidraw2`
 #[cfg(target_os = "linux")]
 pub fn find_deck_hidraw() -> io::Result<Option<PathBuf>> {
     let mut found_deck_hidraw = None;
@@ -154,6 +294,9 @@ pub fn find_deck_hidraw() -> io::Result<Option<PathBuf>> {
     Ok(found_deck_hidraw.map(|inst| Path::new("/dev").join(inst.file_name())))
 }
 
+/// Find the hidraw device for the Deck's controls (dummy function)
+///
+/// On a non-Linux build, this function always fails by returning `Ok(None)`
 #[cfg(not(target_os = "linux"))]
 pub fn find_deck_hidraw() -> io::Result<Option<PathBuf>> {
     Ok(None)

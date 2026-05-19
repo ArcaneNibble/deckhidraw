@@ -22,6 +22,6 @@ fn main() -> io::Result<ExitCode> {
         let mut buf = [0; 64];
         dev_node.read(&mut buf)?;
         let data = InputReport::from(buf);
-        println!("\x1b[2J\x1b[1;1H{:#?}", data);
+        println!("\x1b[2J\x1b[1;1H{:#}", data);
     }
 }
