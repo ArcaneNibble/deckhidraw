@@ -260,6 +260,9 @@ pub mod commands {
     pub const PAD_RIGHT: u8 = 1;
     pub const PAD_BOTH: u8 = 2;
 
+    /// Turn on accelerometer+gyro data reporting
+    ///
+    /// This is a special case of a more general "change setting" command
     pub const fn turn_on_gyro() -> [u8; 65] {
         let mut ret = [0; 65];
 
@@ -272,6 +275,10 @@ pub mod commands {
         ret
     }
 
+    /// Play pulses on the touch pads
+    ///
+    /// Each pulse is on for `on_us` microseconds and then off for `off_us` microseconds.
+    /// This repeats `repeats` times.
     pub const fn pulse(pad: u8, on_us: u16, off_us: u16, repeats: u16) -> [u8; 65] {
         if repeats > 0x7fff {
             panic!("repeats out of range");
@@ -292,6 +299,9 @@ pub mod commands {
         ret
     }
 
+    /// Make the touch pads beep
+    ///
+    /// Plays a square wave with 50% duty cycle at `freq` Hz and for `duration` seconds.
     pub const fn beep(pad: u8, freq: f64, duration: f64) -> [u8; 65] {
         let period = (500_000.0 / freq).round();
         let repeats = (freq * duration * 0.5).round();
@@ -307,6 +317,22 @@ pub mod commands {
         let repeats = repeats as u16;
 
         pulse(pad, period, period, repeats)
+    }
+
+    /// Trigger a "tick" on the touch pads
+    ///
+    /// `intensity` can range from 0-4, with 0 indicating "default"
+    pub const fn tick(pad: u8, intensity: u8, gain_db: i8) -> [u8; 65] {
+        let mut ret = [0; 65];
+
+        ret[1] = 0xea;
+        ret[2] = 4;
+        ret[3] = pad;
+        ret[4] = 1;
+        ret[5] = intensity;
+        ret[6] = gain_db as u8;
+
+        ret
     }
 }
 

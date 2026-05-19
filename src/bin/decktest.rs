@@ -52,6 +52,9 @@ fn main() -> io::Result<ExitCode> {
         if last_data.buttons & buttons::A == 0 && data.buttons & buttons::A != 0 {
             set_feature_report(&dev_node, &commands::beep(commands::PAD_BOTH, 1000.0, 0.4))?;
         }
+        if last_data.buttons & buttons::B == 0 && data.buttons & buttons::B != 0 {
+            set_feature_report(&dev_node, &commands::tick(commands::PAD_BOTH, 4, 6))?;
+        }
 
         last_data = data;
     }
