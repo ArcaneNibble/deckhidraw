@@ -2,5 +2,8 @@
 name = "deckhidraw"
 version = "0.0.0"
 edition = "2024"
+license = "0BSD"
+repository = "https://github.com/ArcaneNibble/deckhidraw"
+description = "Steam Deck gamepad raw input"
 
 [dependencies]
